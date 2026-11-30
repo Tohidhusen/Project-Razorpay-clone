@@ -21,7 +21,7 @@ public class RedisApiKeyCache implements ApiKeyCache {
     private final StringRedisTemplate stringRedisTemplate;
     private final ObjectMapper objectMapper;
     @Override
-    public Optional<ApiKeyCacheEntry> getApi(String keyId) {
+    public Optional<ApiKeyCacheEntry> get(String keyId) {
        try{
            String json= stringRedisTemplate.opsForValue().get(PREFIX + keyId);
            if(json==null){
