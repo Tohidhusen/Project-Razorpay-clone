@@ -80,7 +80,7 @@ public class ApiKeyServiceimpl implements ApiKeyService {
     }
 
     @Override
-    public @Nullable ApiKeyCreateResponse rotate(UUID merchantId, UUID keyId) {
+    public  ApiKeyCreateResponse rotate(UUID merchantId, UUID keyId) {
         ApiKey apiKey=apiKeyRepository.findById(keyId)
                 .filter(apiKey1 -> apiKey1.getMerchant().getId().equals(merchantId))
                 .orElseThrow(()->new ResourceNotFoundException("API_KEY_NOT_FOUND","Api key with id "+keyId+" not found"));

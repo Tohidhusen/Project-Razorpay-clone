@@ -35,11 +35,16 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentGatewayRouter paymentGatewayRouter;
     private final PaymentMapper paymentMapper;
     private final PaymentTransitionService paymentTransitionService;
+
     @Override
     @Transactional
     public PaymentResponse initiate(UUID merchantId,PaymentInitRequest request) {
-        OrderRecord order=orderRepository.findByIdAndMerchantId(request.orderId(),merchantId)
-                .orElseThrow(()->new ResourceNotFoundException("Order was not found",request.orderId()));
+//        OrderRecord order=orderRepository.findByIdAndMerchantId(request.orderId(),merchantId)
+//                .orElseThrow(()->new ResourceNotFoundException("Order was not found",request.orderId()));
+
+
+        OrderRecord order = orderRepository.findByIdAndMerchantIdForUpdate(request.orderId(), merchantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order", request.orderId()));
 
         if(order.getStatus() != OrderStatus.PAID && order.getStatus() != OrderStatus.CANCELLED) {
             throw new BusinessRuleViolationException("ORDER_NOT_PAYABLE","order cannot accept in this state:" +order.getId());
@@ -83,11 +88,17 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     @Override
+    @Transactional
     public PaymentResponse capture(UUID merchantId, UUID paymentId) {
-        Payment payment= paymentRepository.findByIdAndMerchantId(paymentId,merchantId)
-                .orElseThrow(()->new ResourceNotFoundException("Payment not found",paymentId));
+//        Payment payment= paymentRepository.findByIdAndMerchantId(paymentId,merchantId)
+//                .orElseThrow(()->new ResourceNotFoundException("Payment not found",paymentId));
 
 //        payment.setStatus(PaymentStatus.CAPTURING);
+
+        Payment payment = paymentRepository.findByIdAndMerchantIdForUpdate(paymentId, merchantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment", paymentId));
+
+        
         paymentTransitionService.apply(payment, PaymentEvent.CAPTURE_REQUEST);
 
 

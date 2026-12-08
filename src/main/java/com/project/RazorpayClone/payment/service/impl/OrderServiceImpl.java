@@ -4,6 +4,8 @@ import com.project.RazorpayClone.common.enums.OrderStatus;
 import com.project.RazorpayClone.common.exception.BusinessRuleViolationException;
 import com.project.RazorpayClone.common.exception.DuplicateResourcehandle;
 import com.project.RazorpayClone.common.exception.ResourceNotFoundException;
+import com.project.RazorpayClone.merchant.Service.CustomerService;
+import com.project.RazorpayClone.merchant.repository.CustomerRepository;
 import com.project.RazorpayClone.payment.DTO.request.OrderCreateRequest;
 import com.project.RazorpayClone.payment.DTO.response.OrderResponse;
 import com.project.RazorpayClone.payment.DTO.response.PaymentResponse;
@@ -41,20 +43,30 @@ public class OrderServiceImpl implements OrderService{
     private final PaymentRepository paymentRepository;
     private final PaymentMapper paymentMapper;
     private final OrderMapper orderMapper;
-
+     private final CustomerService customerService;
 
     @Override
     public OrderResponse create(UUID merchantId, OrderCreateRequest request) {
        if(request.receipt() != null  && orderRepository.existsByMerchantIdAndReceipt(merchantId,request.receipt())){
          throw new DuplicateResourcehandle("ORDER_ALREADY_EXISTS","Order with receipt "+request.receipt()+" already exists for merchant "+merchantId);
        }
+
+        UUID customerId = null;
+        if (request.customer() != null) {
+            customerId = customerService.findOrCreate(merchantId,
+                    request.customer().email(),
+                    request.customer().name(),
+                    request.customer().phone()
+            );
+        }
         OrderRecord order =OrderRecord.builder()
                 .merchantId(merchantId)
                 .amount(request.amount())
                 .receipt(request.receipt())
                 .status(OrderStatus.CREATED)
-                .expireAt(request.expireAt() != null
-                        ? request.expireAt()
+                .customerId(customerId)
+                .expireAt(request.expiresAt() != null
+                        ? request.expiresAt()
                         : LocalDateTime.now().plus(defaultOrderExpiry))
                 .build();
        order =orderRepository.save(order);

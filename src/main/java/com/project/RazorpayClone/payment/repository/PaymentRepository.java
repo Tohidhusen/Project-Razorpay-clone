@@ -4,7 +4,9 @@ import com.project.RazorpayClone.common.enums.PaymentStatus;
 import com.project.RazorpayClone.payment.DTO.response.PaymentResponse;
 import com.project.RazorpayClone.payment.Entity.OrderRecord;
 import com.project.RazorpayClone.payment.Entity.Payment;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.LocalDateTime;
@@ -20,4 +22,12 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
     @Query("select p from Payment p")
     List<Payment> findByStatusAndCreatedAtBefore(PaymentStatus status, LocalDateTime globalWindow);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Payment p where p.id = :paymentId and p.merchantId = :merchantId")
+    Optional<Payment> findByIdAndMerchantIdForUpdate(UUID paymentId, UUID merchantId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Payment p where p.id = :paymentId")
+    Optional<Payment> findByIdForUpdate(UUID paymentId);
 }

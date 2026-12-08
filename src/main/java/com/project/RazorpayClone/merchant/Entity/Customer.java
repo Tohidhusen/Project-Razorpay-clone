@@ -2,10 +2,7 @@ package com.project.RazorpayClone.merchant.Entity;
 
 import com.project.RazorpayClone.common.BaseEntity;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -15,6 +12,7 @@ import java.util.UUID;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
+@Builder
 @Table(name = "customer",indexes = {
         @Index(name = "idx_customer_merchant_id",columnList = "merchant_id"),
          @Index(name = "idx_customer_email",columnList = "email")
@@ -35,7 +33,7 @@ public class Customer extends BaseEntity {
     private String email;
 
     @Column(length = 20)
-    private String contactNumber;
+    private String phone;
 
     private LocalDateTime createdAt;
 

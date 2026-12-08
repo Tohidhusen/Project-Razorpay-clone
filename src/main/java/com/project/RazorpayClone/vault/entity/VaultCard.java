@@ -1,10 +1,7 @@
 package com.project.RazorpayClone.vault.entity;
 
 import com.project.RazorpayClone.common.enums.CardBrand;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 import lombok.*;
 
 
@@ -36,6 +33,7 @@ public class VaultCard {
     private byte[] encryptedDek;
 
     @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
     private CardBrand brand;
 
     @Column(nullable = false)
