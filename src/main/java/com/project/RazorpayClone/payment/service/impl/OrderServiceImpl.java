@@ -1,5 +1,6 @@
 package com.project.RazorpayClone.payment.service.impl;
 
+import com.project.RazorpayClone.common.enums.EventAggregateType;
 import com.project.RazorpayClone.common.enums.OrderStatus;
 import com.project.RazorpayClone.common.exception.BusinessRuleViolationException;
 import com.project.RazorpayClone.common.exception.DuplicateResourcehandle;
@@ -13,7 +14,9 @@ import com.project.RazorpayClone.payment.Entity.OrderRecord;
 import com.project.RazorpayClone.payment.Entity.Payment;
 import com.project.RazorpayClone.payment.mapper.OrderMapper;
 import com.project.RazorpayClone.payment.mapper.PaymentMapper;
+import com.project.RazorpayClone.payment.outbox.OutboxEventPublisher;
 import com.project.RazorpayClone.payment.repository.OrderRepository;
+import com.project.RazorpayClone.payment.repository.OutboxEventRepository;
 import com.project.RazorpayClone.payment.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +30,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -44,6 +48,8 @@ public class OrderServiceImpl implements OrderService{
     private final PaymentMapper paymentMapper;
     private final OrderMapper orderMapper;
      private final CustomerService customerService;
+     private final OutboxEventPublisher eventPublisher;
+
 
     @Override
     public OrderResponse create(UUID merchantId, OrderCreateRequest request) {
@@ -71,7 +77,14 @@ public class OrderServiceImpl implements OrderService{
                 .build();
        order =orderRepository.save(order);
        // TODO make public kafka event about order is created
-        
+        eventPublisher.publish(EventAggregateType.ORDER, order.getId(), "ORDER_CREATED",
+                Map.of("orderId", order.getId(),
+                        "merchantId", merchantId.toString(),
+                        "orderStatus", order.getStatus().name(),
+                        "amountUnits", order.getAmount(),
+                        "amountCurrency", order.getAmount().getAmountUnit())
+        );
+
        return orderMapper.toResponse(order);
 
     }
@@ -93,6 +106,14 @@ public class OrderServiceImpl implements OrderService{
         }
         order.setStatus(OrderStatus.CANCELED);
         order=orderRepository.save(order);
+
+        eventPublisher.publish(EventAggregateType.ORDER, order.getId(), "ORDER_CANCELLED",
+                Map.of("orderId", order.getId(),
+                        "merchantId", merchantId.toString(),
+                        "orderStatus", order.getStatus().name(),
+                        "amountUnits", order.getAmount(),
+                        "amountCurrency", order.getAmount().getAmountUnit())
+        );
         return orderMapper.toResponse(order);
     }
 

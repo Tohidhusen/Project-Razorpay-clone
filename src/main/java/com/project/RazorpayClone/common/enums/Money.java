@@ -2,15 +2,15 @@ package com.project.RazorpayClone.common.enums;
 
 import jakarta.persistence.Embeddable;
 
-import lombok.AllArgsConstructor;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 
 @Embeddable//used to add this class as a field in another entity class
 @EqualsAndHashCode
 @AllArgsConstructor
 @NoArgsConstructor
+@Getter
+@Setter
 public class Money {
 
 

@@ -1,5 +1,6 @@
 package com.project.RazorpayClone.payment.service.impl;
 
+import com.project.RazorpayClone.common.enums.EventAggregateType;
 import com.project.RazorpayClone.common.enums.OrderStatus;
 
 import com.project.RazorpayClone.common.enums.PaymentEvent;
@@ -15,7 +16,9 @@ import com.project.RazorpayClone.payment.gateway.DTO.PaymentRequest;
 import com.project.RazorpayClone.payment.gateway.DTO.PaymentResult;
 import com.project.RazorpayClone.payment.gateway.PaymentGatewayRouter;
 import com.project.RazorpayClone.payment.mapper.PaymentMapper;
+import com.project.RazorpayClone.payment.outbox.OutboxEventPublisher;
 import com.project.RazorpayClone.payment.repository.OrderRepository;
+import com.project.RazorpayClone.payment.repository.OutboxEventRepository;
 import com.project.RazorpayClone.payment.repository.PaymentRepository;
 import com.project.RazorpayClone.payment.service.PaymentTransitionService;
 import jakarta.transaction.Transactional;
@@ -24,6 +27,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -35,6 +39,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentGatewayRouter paymentGatewayRouter;
     private final PaymentMapper paymentMapper;
     private final PaymentTransitionService paymentTransitionService;
+    private final OutboxEventPublisher eventPublisher;
 
     @Override
     @Transactional
@@ -84,6 +89,17 @@ public class PaymentServiceImpl implements PaymentService {
           paymentRepository.save(payment);
           orderRepository.save(order);
 
+        eventPublisher.publish(EventAggregateType.PAYMENT, payment.getId(), "PAYMENT_CREATED",
+                Map.of("orderId", order.getId().toString(),
+                        "paymentId", payment.getId().toString(),
+                        "merchantId", merchantId.toString(),
+                        "paymentStatus", payment.getStatus().name(),
+                        "amountUnits", order.getAmount().getAmountUnit(),
+                        "amountCurrency", order.getAmount().getCurrency(),
+                        "paymentMethod", payment.getMethod()
+                )
+        );
+
           return paymentMapper.toResponse(payment);
     }
 
@@ -117,6 +133,17 @@ public class PaymentServiceImpl implements PaymentService {
             log.warn("Payment capture failed,paymentId{}",payment);
         }
         payment= paymentRepository.save(payment);
+
+        eventPublisher.publish(EventAggregateType.PAYMENT, payment.getId(), "PAYMENT_STATUS_CHANGED",
+                Map.of("orderId", payment.getOrder().getId().toString(),
+                        "paymentId", payment.getId().toString(),
+                        "merchantId", merchantId.toString(),
+                        "paymentStatus", payment.getStatus().name(),
+                        "amountUnits", payment.getAmount().getAmountUnit(),
+                        "amountCurrency", payment.getAmount().getCurrency(),
+                        "paymentMethod", payment.getMethod()
+                )
+        );
 
         return paymentMapper.toResponse(payment);
     }
